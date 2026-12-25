@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "package": "com.example.app",
+  "steps": [
+    {"check": "installation"},
+    {"check": "launch", "activity": ".MainActivity"},
+    {"check": "process", "samples": 3}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "package": "com.example.app",
+  "steps": [
+    {"check": "installation"}
+  ]
+}

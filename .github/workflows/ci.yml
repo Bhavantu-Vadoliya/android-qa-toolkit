@@ -1,0 +1,33 @@
+name: Tests and portable CLI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run automated tests (no physical Android device)
+        run: python -m unittest discover -s tests -v
+      - name: Run synthetic demo
+        run: python scripts/demo.py
+      - name: Build portable zip application
+        run: python scripts/build_zipapp.py
+      - name: Verify portable command
+        run: python dist/android-qa.pyz --version

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "package": "com.example.app",
+  "passed": false,
+  "summary": {
+    "pass": 2,
+    "fail": 1,
+    "error": 0,
+    "skip": 1
+  },
+  "checks": [
+    {
+      "step": 1,
+      "name": "device",
+      "status": "pass",
+      "detail": "ADB reports a ready device.",
+      "next_step": ""
+    },
+    {
+      "step": 2,
+      "name": "installation",
+      "status": "pass",
+      "detail": "Package installation confirmed.",
+      "next_step": ""
+    },
+    {
+      "step": 3,
+      "name": "launch",
+      "status": "fail",
+      "detail": "The requested activity could not be resolved.",
+      "next_step": "Verify the package and activity class against the installed build manifest."
+    },
+    {
+      "step": 4,
+      "name": "launch",
+      "status": "skip",
+      "detail": "An earlier prerequisite did not pass.",
+      "next_step": "Resolve the first non-passing check and rerun."
+    }
+  ]
+}
