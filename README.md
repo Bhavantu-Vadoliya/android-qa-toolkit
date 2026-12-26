@@ -34,7 +34,10 @@ python3 -m unittest discover -s tests -v
 ```
 
 Replace the example package with the exact installed application ID. If you
-have several devices, select the intended device with `--serial`.
+have several devices, select the intended device with `--serial`. Without it,
+the toolkit resolves ADB's default serial once and pins subsequent commands to
+that serial. If the device disappears, it does not fall back to another serial.
+This does not distinguish a device that reconnects with the same serial.
 The optional launch changes the selected test device's foreground UI and may
 trigger normal app startup behavior (including network requests). It requires
 a device serial and an explicit activity class. It does not force-stop or clear

@@ -47,7 +47,7 @@ class ScenarioTests(unittest.TestCase):
             runner.assert_not_called()
 
     def test_read_only_does_not_require_consent(self):
-        runner = Mock(side_effect=[DEVICE, INSTALLED])
+        runner = Mock(side_effect=[result(stdout="device-id"), DEVICE, INSTALLED])
         checks = run_scenario(parse_scenario(config()), runner=runner)
         self.assertEqual([check.status for check in checks], ["pass", "pass"])
 

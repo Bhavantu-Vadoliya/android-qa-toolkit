@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pin implicitly selected ADB devices by serial throughout smoke checks and scenarios.
+- Give actionable, redacted diagnostics for unauthorized, offline and ambiguous devices.
+
 ## 0.1.0rc1 — initial public-preview candidate
 
 - ADB readiness and package installation checks.

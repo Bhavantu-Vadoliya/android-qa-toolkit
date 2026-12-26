@@ -42,5 +42,27 @@ class IntegrationTests(unittest.TestCase):
             self.assertNotIn("/private/", result.stdout)
 
 
+    def test_implicit_serial_is_pinned_in_real_subprocess_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            fake = folder / "adb"
+            fake.write_text(
+                '#!/bin/sh\n'
+                'case "$*" in\n'
+                '  "get-serialno") printf "private-device\\n" ;;\n'
+                '  "-s private-device get-state") printf "device\\n" ;;\n'
+                '  "-s private-device shell pm path com.example.app") printf "package:/private/base.apk\\n" ;;\n'
+                '  *) exit 91 ;;\n'
+                'esac\n', encoding="utf-8")
+            fake.chmod(0o700)
+            env = {**os.environ, "PATH": str(folder) + os.pathsep + os.environ.get("PATH", "")}
+            completed = subprocess.run([sys.executable, "-m", "android_qa", "com.example.app"],
+                                       env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertTrue(json.loads(completed.stdout)["passed"])
+            self.assertNotIn("private-device", completed.stdout)
+            self.assertNotIn("/private/", completed.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
