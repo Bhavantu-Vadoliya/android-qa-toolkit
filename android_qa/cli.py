@@ -79,16 +79,50 @@ def launch_activity(package, activity, serial, runner=adb):
     return Check("launch", "pass", "Android reported a successful activity start; UI health is not verified.")
 
 
+def _device_failure(result):
+    """Classify common host-side failures without copying ADB diagnostics."""
+    diagnostic = (result.stdout + "\n" + result.stderr).lower()
+    if "unauthorized" in diagnostic:
+        return Check("device", "fail", "ADB device is unauthorized.",
+                     "Authorize USB debugging on the intended test device and retry.")
+    if "offline" in diagnostic:
+        return Check("device", "fail", "ADB device is offline.",
+                     "Reconnect the intended test device and wait until ADB reports it ready.")
+    if "more than one device" in diagnostic:
+        return Check("device", "fail", "ADB found multiple devices.",
+                     "Select the intended test device with --serial.")
+    return Check("device", "fail", "No ready unambiguous ADB device.",
+                 "Connect and authorize one test device, or pass --serial.")
+
+
 def check_device(serial, runner):
     try:
         state = runner(["get-state"], serial=serial)
         if state.returncode or state.stdout.strip() != "device":
-            return Check("device", "fail", "No ready unambiguous ADB device.",
-                         "Connect and authorize one test device, or pass --serial.")
+            return _device_failure(state)
         return Check("device", "pass", "ADB reports a ready device.")
     except AdbError as exc:
         return Check("device", "error", str(exc),
                      "Check your Platform Tools installation and device connection.")
+
+
+def select_device(serial, runner):
+    """Resolve the default target once, then pin all commands to its serial."""
+    if not serial:
+        try:
+            selected = runner(["get-serialno"], serial=None)
+        except AdbError as exc:
+            return Check("device", "error", str(exc),
+                         "Check your Platform Tools installation and device connection."), None
+        if selected.returncode:
+            return _device_failure(selected), None
+        serial = selected.stdout.strip()
+        # Never use ambiguous output as an ADB selector.
+        if (not serial or serial.lower() == "unknown" or
+                any(not 33 <= ord(ch) <= 126 for ch in serial)):
+            return Check("device", "error", "ADB did not return an unambiguous device serial.",
+                         "Select the intended test device explicitly with --serial."), None
+    return check_device(serial, runner), serial
 
 
 def check_installation(package, serial, runner):
@@ -146,7 +180,8 @@ def smoke(package, serial=None, runner=adb, *, activity=None, process_samples=No
         raise ValueError("Launch requires a valid activity class and explicit device serial.")
     if process_samples is not None and (not serial or type(process_samples) is not int or not 1 <= process_samples <= 5):
         raise ValueError("Process checks require --serial and 1–5 samples.")
-    checks = [check_device(serial, runner)]
+    device_check, serial = select_device(serial, runner)
+    checks = [device_check]
     if checks[-1].status != "pass":
         return checks
     checks.append(check_installation(package, serial, runner))
@@ -168,7 +203,8 @@ def run_scenario(scenario, serial=None, runner=adb, *, allow_launch=False, sleep
         raise ValueError("Scenario launch steps require both --allow-launch and --serial.")
     if any(step.check == "process" for step in scenario.steps) and not serial:
         raise ValueError("Scenario process checks require --serial.")
-    checks = [check_device(serial, runner)]
+    device_check, serial = select_device(serial, runner)
+    checks = [device_check]
     for step in scenario.steps:
         if checks[-1].status != "pass":
             checks.append(Check(step.check, "skip", "An earlier prerequisite did not pass.",

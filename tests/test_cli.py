@@ -34,11 +34,11 @@ class SmokeTests(unittest.TestCase):
         self.assertNotIn("private serial", str(checks))
 
     def test_missing_package(self):
-        runner = Mock(side_effect=[result(stdout="device"), result(1)])
+        runner = Mock(side_effect=[result(stdout="device-id"), result(stdout="device"), result(1)])
         self.assertEqual(smoke("com.example.app", runner=runner)[-1].status, "fail")
 
     def test_package_manager_error(self):
-        runner = Mock(side_effect=[result(stdout="device"), result(1, stderr="private error")])
+        runner = Mock(side_effect=[result(stdout="device-id"), result(stdout="device"), result(1, stderr="private error")])
         self.assertEqual(smoke("com.example.app", runner=runner)[-1].status, "error")
 
     def test_invalid_package_rejected_before_adb(self):
@@ -59,8 +59,7 @@ class SmokeTests(unittest.TestCase):
                 adb(["get-state"])
 
     def test_report_does_not_overwrite(self):
-        runner = Mock(side_effect=[result(stdout="device"), result(stdout="package:/x"),
-                                   result(stdout="device"), result(stdout="package:/x")])
+        runner = Mock(side_effect=[result(stdout="device-id"), result(stdout="device"), result(stdout="package:/x")])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.json"
             path.write_text("original")
